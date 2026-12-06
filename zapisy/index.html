@@ -1,46 +1,183 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <link rel="stylesheet" href="style/main.css">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown viewer</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Inter:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #f7f8fa; --surface: #ffffff; --ink: #1d2330; --muted: #646d7e;
+    --rule: #dfe3ea; --accent: #2b50aa; --code-bg: #eef1f6; --err: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171d; --surface: #1b1f27; --ink: #e4e7ee; --muted: #98a1b3;
+      --rule: #2d3340; --accent: #8fb0ff; --code-bg: #232833; --err: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 1.125rem/1.7 "Newsreader", Georgia, "Times New Roman", serif;
+  }
+  .bar {
+    position: sticky; top: 0; z-index: 5; background: var(--surface);
+    border-bottom: 1px solid var(--rule);
+    font: 400 0.9rem/1.4 "Inter", system-ui, sans-serif;
+  }
+  .bar form { display: flex; gap: .5rem; max-width: 62rem; margin: 0 auto; padding: .7rem 1rem; }
+  .bar input {
+    flex: 1; min-width: 0; padding: .5rem .7rem; font: inherit; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--rule); border-radius: 6px;
+  }
+  .bar button {
+    padding: .5rem .9rem; font: 500 .9rem "Inter", system-ui, sans-serif; cursor: pointer;
+    color: #fff; background: var(--accent); border: 0; border-radius: 6px;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bar button { color: #0d1220; } }
+  .bar button:focus-visible, .bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #status { max-width: 62rem; margin: 0 auto; padding: 0 1rem .6rem; color: var(--muted); min-height: 1.4em; }
+  #status.error { color: var(--err); }
+  main { max-width: 44rem; margin: 0 auto; padding: 2rem 1.25rem 5rem; overflow-wrap: break-word; }
+  main h1, main h2, main h3, main h4 { line-height: 1.25; margin: 2em 0 .5em; font-weight: 600; }
+  main h1 { font-size: 2.1rem; margin-top: .4em; }
+  main h2 { font-size: 1.6rem; padding-bottom: .25em; border-bottom: 1px solid var(--rule); }
+  main h3 { font-size: 1.28rem; }
+  main a { color: var(--accent); }
+  main img { max-width: 100%; height: auto; }
+  main blockquote { margin: 1.2em 0; padding: .1em 1.1em; border-left: 3px solid var(--accent); color: var(--muted); }
+  main code { font: .85em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--code-bg); padding: .15em .35em; border-radius: 4px; }
+  main pre { background: var(--code-bg); padding: 1em; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  main pre code { background: none; padding: 0; font-size: .82em; }
+  main table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
+  main th, main td { border: 1px solid var(--rule); padding: .4em .8em; }
+  main th { background: var(--code-bg); text-align: left; }
+  main hr { border: 0; border-top: 1px solid var(--rule); margin: 2em 0; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; padding: .3em 0; }
+  .hljs-comment, .hljs-quote { color: #7a8396; font-style: italic; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #a2368c; }
+  .hljs-string, .hljs-attr, .hljs-regexp { color: #1c7a4a; }
+  .hljs-number, .hljs-built_in, .hljs-title, .hljs-function { color: #2b50aa; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .hljs-keyword, :root:not([data-theme="light"]) .hljs-literal { color: #e59ad8; }
+    :root:not([data-theme="light"]) .hljs-string, :root:not([data-theme="light"]) .hljs-attr { color: #7fd6a2; }
+    :root:not([data-theme="light"]) .hljs-number, :root:not([data-theme="light"]) .hljs-built_in, :root:not([data-theme="light"]) .hljs-title { color: #8fb0ff; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <form id="form">
+    <input id="src" type="text" placeholder="Link or path to a .md file, e.g. https://raw.githubusercontent.com/user/repo/main/README.md" aria-label="Markdown file URL" autocomplete="off">
+    <button type="submit">Load</button>
+  </form>
+  <div id="status" role="status"></div>
+</div>
+<main id="out"></main>
 
-        <script>
-            function printIframe() {
-                const contentIframe =  document.getElementById('zapisstore').contentWindow
-                contentIframe.title = GetURLParameter("filename");
-               contentIframe.focus();
-               contentIframe.print();
-            }
-        </script>
-    </head>
-    <body class="websitebackground">
-        <div class="wrapper">
-            <script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const out = $('out'), status = $('status'), input = $('src');
 
-            <div class="mainheader">
-                <h1 class="textmainheader">Zapisky Wiki - Demo</h1>
-                <div class="input-container-redirect">
-                    <button type="button" id="printBtn" onclick="printIframe()">Print</button>
-                    <input type="text" id="filenameinput" placeholder="File name...">
-                </div>
-            </div>
+// File shown on first visit (relative to this page, or a full URL). Change as needed.
+const DEFAULT_SRC = 'https://www.itzzztomas.xyz/zapisy/src/intro.md';
+const MD_EXT = /\.(md|markdown|mdown|mkd)$/i;
 
+function render(md, baseUrl) {
+  const code = [], math = [];
+  // 1. Protect code from math detection
+  md = md.replace(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/g, m => `%%C${code.push(m) - 1}%%`);
+  // 2. Pull out math so Markdown can't mangle it
+  const stash = (tex, display) => `%%M${math.push({ tex, display }) - 1}%%`;
+  md = md
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => stash(t, true))
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, t) => stash(t, true))
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, t) => stash(t, false))
+    .replace(/(^|[^\\$])\$(?!\s)((?:[^$\n\\]|\\.)+?)(?<!\s)\$(?!\d)/g, (_, pre, t) => pre + stash(t, false));
+  // 3. Put code back, convert to HTML, sanitize
+  md = md.replace(/%%C(\d+)%%/g, (_, i) => code[i]);
+  let html = DOMPurify.sanitize(marked.parse(md, { gfm: true }));
+  // 4. Render math with KaTeX
+  html = html.replace(/%%M(\d+)%%/g, (_, i) => {
+    const { tex, display } = math[i];
+    return katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false, output: 'htmlAndMathml' });
+  });
+  out.innerHTML = html;
+  // 5. Resolve relative links/images against the source file, highlight code
+  if (baseUrl) {
+    out.querySelectorAll('img[src]').forEach(el => el.setAttribute('src', new URL(el.getAttribute('src'), baseUrl).href));
+    out.querySelectorAll('a[href]').forEach(el => {
+      const h = el.getAttribute('href');
+      if (!h.startsWith('#')) el.setAttribute('href', new URL(h, baseUrl).href);
+    });
+  }
+  const seen = {};
+  out.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => {
+    let id = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
+    if (!id) return;
+    seen[id] = (seen[id] ?? -1) + 1;
+    h.id = seen[id] ? `${id}-${seen[id]}` : id;
+  });
+  out.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+  out.querySelectorAll('a[href^="http"]').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+  const h1 = out.querySelector('h1');
+  document.title = h1 ? h1.textContent : 'Markdown viewer';
+}
 
-            <iframe name="zapisstore" class="iframecontent" src="" frameborder="0" title="markdown" id="zapisstore" sandbox="allow-same-origin allow-scripts allow-modals"></iframe>         
+// GitHub "blob" pages are HTML; convert them to the raw file
+function normalize(url) {
+  const m = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : url;
+}
 
-        
-            <script src="src/main.js"></script>
-        </div>
+async function load(raw, push = true) {
+  status.className = '';
+  let url;
+  try { url = new URL(normalize(raw.trim()), location.href); if (!/^https?:$|^file:$/.test(url.protocol)) throw 0; }
+  catch { status.className = 'error'; status.textContent = 'Enter a link or path to a Markdown file.'; return; }
+  const hash = url.hash; url.hash = '';
+  status.textContent = 'Loading…';
+  try {
+    const res = await fetch(url.href);
+    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    render(await res.text(), url.href);
+    input.value = raw.trim();
+    status.textContent = 'Showing ' + url.href;
+    const p = new URLSearchParams(location.search); p.set('src', raw.trim());
+    if (push) history.pushState(null, '', '?' + p);
+    const target = hash && document.getElementById(decodeURIComponent(hash.slice(1)));
+    target ? target.scrollIntoView() : window.scrollTo(0, 0);
+  } catch (e) {
+    status.className = 'error';
+    status.textContent = e.message.startsWith('The server') ? e.message
+      : 'Could not fetch that file. The host may block cross-origin requests (CORS), or the page is opened from disk; serve it over http(s).';
+  }
+}
 
-    <script>
-        window.addEventListener('message', function(event) {
-            if (event.origin === location.origin) {
-                console.log("Received redirection request")
-                if (event.data.action === 'redirect') {
-                    const targetUrl = event.data.url;
-                    window.location.href = targetUrl;
-                }
-            }
-        });
-    </script>
-    </body>
-</html> 
+$('form').addEventListener('submit', e => { e.preventDefault(); if (input.value.trim()) load(input.value); });
+
+// Links to Markdown files open in this viewer; everything else opens normally
+out.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const href = a.getAttribute('href');
+  if (href.startsWith('#')) return;
+  let u; try { u = new URL(href, location.href); } catch { return; }
+  const isMd = MD_EXT.test(u.pathname) ||
+    (u.hostname === 'github.com' && /\/blob\/.+\.(md|markdown)$/i.test(u.pathname));
+  if (isMd && /^https?:$/.test(u.protocol)) { e.preventDefault(); load(u.href); }
+});
+
+window.addEventListener('popstate', () => load(new URLSearchParams(location.search).get('src') || DEFAULT_SRC, false));
+
+load(new URLSearchParams(location.search).get('src') || DEFAULT_SRC, false);
+</script>
+</body>
+</html>
